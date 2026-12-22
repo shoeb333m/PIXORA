@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.py[cod]
+.env
+backend/app/uploads/*
+backend/app/outputs/*
+!backend/app/uploads/.gitkeep
+!backend/app/outputs/.gitkeep
+.DS_Store
