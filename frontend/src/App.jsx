@@ -5,7 +5,7 @@ import {
   Play, Plus, RefreshCw, SlidersHorizontal, Sparkles, Upload, X,
 } from 'lucide-react'
 
-const API = 'http://127.0.0.1:8000'
+const API = 'https://pixora-backend-2jj8.onrender.com'
 const effects = [
   { id: 'ascii', name: 'ASCII', detail: 'Portraits built from characters', tag: 'SIGNATURE', icon: 'Aa' },
   { id: 'pixel', name: 'Pixel mono', detail: 'Crisp black & white blocks', tag: 'RETRO', icon: '▦' },

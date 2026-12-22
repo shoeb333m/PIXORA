@@ -27,7 +27,7 @@ EFFECTS = {"ascii", "pixel", "color", "dither"}
 app = FastAPI(title="PIXORA API", version="1.0.0")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=["*"],
     allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
