@@ -1,33 +1,55 @@
-# PIXORA — Photo & Video Effects Studio
+# PIXORA — Photo, Animation & Video Effects Studio
 
-PIXORA is a local-first web app that turns uploaded photos and short videos into ASCII art, pixel mosaics, and monochrome dither artwork.
+PIXORA turns uploaded media into ASCII art, monochrome pixel art, color mosaics, and dither artwork.
+
+## Supported uploads
+
+### Images
+JPG/JPEG/JPE/JFIF/JIF, PNG/APNG, WEBP, GIF, BMP, TIFF/TIF, HEIC/HEIF, AVIF, ICO/ICNS, TGA, PCX, PPM/PGM/PBM/PNM, and DDS (subject to the installed Pillow decoder support).
+
+- Animated GIF, APNG, and animated WEBP are processed frame-by-frame and exported as an animated GIF.
+- Static images are exported as PNG.
+- Multi-page TIFF and other multi-frame formats that Pillow does not identify as animations are processed as a single image/frame.
+- HEIC/HEIF/AVIF decoding is provided by `pillow-heif`.
+
+### Videos
+MP4, M4V, MOV, AVI, MKV, WEBM, WMV, FLV, F4V, 3GP, 3G2, MPEG/MPG, MPE, M1V, M2V, MTS, M2TS, TS, VOB, OGV/OGG, ASF, and MXF.
+
+FFmpeg normalizes the uploaded video before PIXORA processes its frames. Output videos are MP4 (H.264).
+
+**Important:** no application can guarantee every format ever created. A file may still fail if it is damaged, encrypted, uses an unsupported codec, or has a format/codec combination the installed decoders cannot read. The file extension alone does not guarantee compatibility.
+
+## Limits
+
+- Maximum upload size: 100 MB.
+- Maximum video duration: 60 seconds.
+- Maximum static image size: 30 megapixels.
+- Animated images: up to 300 frames and 150 megapixels total across frames.
+- Video is resized to fit within 1920 × 1920 before processing to keep server memory use manageable.
 
 ## Features
 
-- Upload JPG, PNG, WEBP, MP4, MOV, and AVI files
-- Four effects: ASCII, Pixel Mosaic, Color Pixels, and Dither
-- Adjustable effect strength
-- Side-by-side original and processed preview
-- Download the finished image or video
-- Temporary upload/output files are stored locally and can be cleared
-- React + Vite frontend, FastAPI + OpenCV/Pillow backend
+- Drag-and-drop or browse to upload.
+- Four effects: ASCII, Pixel Mono, Color Pixels, and Dither.
+- Adjustable effect strength.
+- Original and processed previews.
+- Download processed output.
+- Animated image frame preservation.
+- FFmpeg-based video normalization.
 
 ## Requirements
 
-- Windows 10/11, macOS, or Linux
 - Python 3.10+
 - Node.js 20+
-- FFmpeg installed and available as `ffmpeg` in your terminal (needed for browser-compatible H.264 video export)
+- Backend dependencies in `backend/requirements.txt`
 
-## Run on Windows (PowerShell)
+The backend uses `imageio-ffmpeg` to provide an FFmpeg executable. On some hosting platforms, system FFmpeg may be preferable; verify that the deployed service can execute FFmpeg.
 
-### 1. Extract the ZIP
+## Run locally on Windows
 
-Extract the `pixora` folder somewhere convenient, such as your Desktop.
+Open PowerShell in the `pixora` project folder.
 
-### 2. Start the backend
-
-Open a PowerShell terminal in the `pixora` folder and run:
+### 1. Install and start the backend
 
 ```powershell
 cd backend
@@ -38,17 +60,17 @@ py -m pip install -r requirements.txt
 py -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-If PowerShell blocks activation, run this once in that terminal, then activate again:
+If PowerShell blocks activation, run this in that terminal:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 ```
 
-Keep this terminal open.
+Keep the backend terminal open.
 
-### 3. Start the website
+### 2. Install and start the frontend
 
-Open a **second** PowerShell terminal in the `pixora` folder and run:
+Open a second PowerShell terminal in the `pixora` folder:
 
 ```powershell
 cd frontend
@@ -56,42 +78,32 @@ npm install
 npm run dev
 ```
 
-Open the URL Vite prints (normally `http://localhost:5173`).
+Open the local URL Vite prints (normally `http://localhost:5173`).
 
-## Run on macOS / Linux
+## Deployment
 
-Backend:
+PIXORA has two separately deployed parts:
 
-```bash
-cd backend
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-```
+1. **Frontend:** deploy the `frontend` folder to Netlify. The included `netlify.toml` builds it with `npm ci --include=dev && npm run build`.
+2. **Backend:** deploy the `backend` folder to a Python host such as Render, with the start command:
+   `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
 
-Frontend in a second terminal:
+The production frontend currently points to:
 
-```bash
-cd frontend
-npm install
-npm run dev
-```
+`https://pixora-backend-2jj8.onrender.com`
 
-## Important notes
+If your backend URL changes, update the `API` constant in `frontend/src/App.jsx` and redeploy the frontend.
 
-- PIXORA currently processes files on the computer/server running the backend. It is not yet a public hosted service.
-- Video processing is intentionally limited to 60 seconds and 100 MB per upload to avoid overloading a laptop.
-- The backend uses FFmpeg to convert processed video to H.264 MP4 for browser playback. Install FFmpeg and ensure `ffmpeg -version` works.
-- Uploaded files are kept in `backend/app/uploads` and results in `backend/app/outputs`. Remove their contents when you want to clear local files.
-- Before deploying publicly, add authentication, rate limiting, cloud storage, background jobs, and stricter production CORS settings. Do not expose the development server directly to the internet.
+**Important:** pushing updated code to GitHub does not automatically update both services unless both Netlify and the backend host are connected to the repository with automatic deploys enabled. After changing the backend, confirm its `/api/health` endpoint reports version 1.2.0 and the expanded format lists. Then test the live frontend with a JPG, an animated GIF, a HEIC/AVIF image if available, and a short MP4/MOV.
 
-## GitHub
-
-Create a new GitHub repository named `pixora`, then upload the contents of this folder. Do not upload `.venv`, `node_modules`, personal videos, or generated exports. The included `.gitignore` excludes these.
+For a public production service, add authentication, rate limiting, background jobs, persistent object storage, cleanup policies, and stricter CORS rules. Uploaded files and results are temporary files on the backend host; ephemeral hosting filesystems may be cleared during redeploys or restarts.
 
 ## API
 
-- `GET /api/health` — health check
-- `POST /api/process` — multipart upload with `file`, `effect`, and `strength`
-- `GET /outputs/<filename>` — processed file download/preview
+- `GET /api/health` — health check and supported format lists.
+- `POST /api/process` — multipart upload with `file`, `effect`, and `strength`.
+- `GET /outputs/<filename>` — processed output.
+
+## GitHub hygiene
+
+Do not commit `.venv`, `node_modules`, generated uploads, generated outputs, secrets, or personal media. These are excluded by `.gitignore`.
